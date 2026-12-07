@@ -134,6 +134,59 @@ def telegram(texto):
         print("Falha ao enviar para o Telegram:", e, file=sys.stderr)
 
 
+def milhar(n):
+    return f"{n:,}".replace(",", ".")
+
+
+def grupos_da_campanha(release_id):
+    """Lê os grupos da campanha na API da Sendflow (precisa de SENDFLOW_API_KEY). Retorna lista ou levanta erro."""
+    chave = os.environ.get("SENDFLOW_API_KEY")
+    if not chave:
+        return None
+    req = urllib.request.Request(
+        f"https://sendapi.sendflow.pro/releases/{urllib.parse.quote(release_id)}/groups",
+        headers={"Authorization": f"Bearer {chave}", "Accept": "application/json", "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        dados = json.loads(r.read().decode("utf-8"))
+    # a API pode devolver [..], [[..]] ou {"items": [..]}
+    if isinstance(dados, dict):
+        dados = dados.get("items") or dados.get("groups") or dados.get("data") or []
+    while isinstance(dados, list) and len(dados) == 1 and isinstance(dados[0], list):
+        dados = dados[0]
+    return [g for g in dados if isinstance(g, dict)]
+
+
+def bloco_leads(camp, estado, agora):
+    """Linhas do relatório com a contagem de pessoas nos grupos. Lista vazia se não houver chave da API."""
+    release_id = camp.get("release_id") or urllib.parse.urlsplit(camp["link_sendflow"]).path.rstrip("/").split("/")[-1]
+    try:
+        gs = grupos_da_campanha(release_id)
+    except Exception as e:  # noqa: BLE001
+        print("Não consegui ler os grupos na Sendflow:", e, file=sys.stderr)
+        return [f"👥 {camp['nome']}: não consegui ler a contagem na Sendflow agora ({e.__class__.__name__})."]
+    if gs is None:
+        return []
+    total = sum(int(g.get("participantsAmount") or 0) for g in gs)
+    admins = sum(len(g.get("admins") or []) for g in gs)
+    leads = max(total - admins, 0)
+    linhas = [f"👥 Leads nos grupos · {camp['nome']}: {milhar(leads)}"]
+    anterior = estado.setdefault("leads", {}).get(release_id)
+    if anterior:
+        dif = leads - anterior["leads"]
+        quando = datetime.fromisoformat(anterior["em"]).strftime("%d/%m %H:%M")
+        linhas.append(f"   {'+' if dif >= 0 else ''}{milhar(dif)} desde o último relatório ({quando})")
+    linhas.append(f"   {len(gs)} grupos · {milhar(total)} participantes (menos {admins} administradores)")
+    cheios = sum(1 for g in gs if g.get("full"))
+    if cheios:
+        linhas.append(f"   {cheios} grupo(s) marcados como cheios na Sendflow")
+    abertos = sorted((g for g in gs if not g.get("full")), key=lambda g: int(g.get("participantsAmount") or 0))[:4]
+    if abertos:
+        linhas.append("   Mais vazios: " + " · ".join(
+            f"{(g.get('name') or '').split(' ')[0]} {milhar(int(g.get('participantsAmount') or 0))}" for g in abertos))
+    estado["leads"][release_id] = {"leads": leads, "em": agora.isoformat()}
+    return linhas
+
+
 def carregar(arq, padrao):
     try:
         with open(arq, encoding="utf-8") as f:
@@ -233,6 +286,10 @@ def main():
         linhas.append("Grupo recebendo os leads agora:")
         linhas += grupos or ["— (não consegui confirmar)"]
         linhas.append("")
+        for camp in cfg["campanhas"]:
+            bloco = bloco_leads(camp, estado, agora)
+            if bloco:
+                linhas += bloco + [""]
         if quedas:
             linhas.append(f"Últimas 24h: {len(quedas)} queda(s), total de {sum(q['minutos'] for q in quedas)} min fora do ar.")
         else:
