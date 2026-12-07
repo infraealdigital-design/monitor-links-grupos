@@ -273,8 +273,8 @@ def main():
     hoje = agora.strftime("%Y-%m-%d")
     enviados = [e for e in estado.get("relatorios_enviados", []) if e.startswith(hoje)]
     vencidos = [h for h in cfg.get("relatorios", ["09:00"]) if agora.strftime("%H:%M") >= h and f"{hoje} {h}" not in enviados]
-    if vencidos:
-        h = max(vencidos)
+    forcar = os.environ.get("FORCAR_RELATORIO", "").lower() in ("1", "true")  # "Run workflow" manual
+    if vencidos or forcar:
         if abertos:
             linhas = [f"🔴 {len(abertos)} problema(s) AGORA:"] + [
                 f"• {k.split('|', 1)[1]} (há {int((agora - datetime.fromisoformat(v['desde'])).total_seconds() // 60)} min)" for k, v in abertos.items()]
