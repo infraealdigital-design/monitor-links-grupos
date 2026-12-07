@@ -1,0 +1,20 @@
+{
+  "_comentario": "Edite só este arquivo. 'link_sendflow' = link que os botões das páginas devem usar. 'relatorios' = horários (Brasília) do relatório de status. 'lembrete_minutos' = de quanto em quanto tempo repetir o alerta enquanto o problema continuar.",
+  "campanhas": [
+    {
+      "nome": "Especial de Fim de Ano 2026",
+      "link_sendflow": "https://sndflw.com/i/WrTbDOtqBvcnyp7sBh48",
+      "paginas": [
+        "https://henriquealbertasse.com.br/obrigado-especial-nails-fim-de-ano/",
+        "https://henriquealbertasse.com.br/especial-aula/"
+      ]
+    }
+  ],
+  "relatorios": [
+    "09:00",
+    "13:00",
+    "18:00",
+    "22:00"
+  ],
+  "lembrete_minutos": 30
+}
