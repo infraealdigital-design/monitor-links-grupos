@@ -3,7 +3,12 @@ name: Monitor de links dos grupos
 on:
   schedule:
     - cron: "*/15 * * * *"   # a cada 15 minutos (o GitHub pode atrasar alguns minutos em horário de pico)
-  workflow_dispatch: {}       # botão "Run workflow" para rodar na hora
+  workflow_dispatch:         # botão "Run workflow", comando /relatorio e verificação a cada 15 min (Apps Script)
+    inputs:
+      relatorio:
+        description: "Mandar o relatório no Telegram agora"
+        type: boolean
+        default: true
 
 concurrency:
   group: monitor-links
@@ -33,7 +38,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SENDFLOW_API_KEY: ${{ secrets.SENDFLOW_API_KEY }}   # opcional: contagem de leads nos grupos
-          FORCAR_RELATORIO: ${{ github.event_name == 'workflow_dispatch' }}   # rodar na mão = relatório na hora
+          FORCAR_RELATORIO: ${{ github.event_name == 'workflow_dispatch' && inputs.relatorio }}   # rodar na mão ou /relatorio = relatório na hora
         run: python monitor.py
 
       - name: Salvar estado
