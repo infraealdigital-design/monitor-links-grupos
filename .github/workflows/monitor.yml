@@ -33,6 +33,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SENDFLOW_API_KEY: ${{ secrets.SENDFLOW_API_KEY }}   # opcional: contagem de leads nos grupos
+          FORCAR_RELATORIO: ${{ github.event_name == 'workflow_dispatch' }}   # rodar na mão = relatório na hora
         run: python monitor.py
 
       - name: Salvar estado
